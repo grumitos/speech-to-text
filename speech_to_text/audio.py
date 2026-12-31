@@ -33,7 +33,6 @@ class AudioValidation:
     error_message: Optional[str]
     needs_conversion: bool
     duration_sec: Optional[float] = None
-    # False cuando el archivo no contiene audio: se ignora sin contarlo como fallo.
     is_audio: bool = True
 
 
@@ -51,9 +50,9 @@ def is_candidate_file(path: Path, ffmpeg_available: bool) -> bool:
 def probe_audio(file_path: Path) -> Optional[AudioInfo]:
     """Devuelve el códec y la duración de la primera pista de audio, o None si no hay ninguna."""
     command = [
-        "ffprobe", "-v", "error", "-select_streams", "a:0",
+        "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "a:0",
         "-show_entries", "stream=codec_name,duration:format=duration",
-        "-of", "json", str(file_path),
+        "-of", "json", str(file_path.absolute()),
     ]
     try:
         result = subprocess.run(
@@ -79,7 +78,7 @@ def probe_audio(file_path: Path) -> Optional[AudioInfo]:
 def _parse_duration(value: object) -> Optional[float]:
     try:
         return float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):  # ausente o "N/A"
+    except (TypeError, ValueError):
         return None
 
 
@@ -219,7 +218,7 @@ def convert_audio(
     command = [
         "ffmpeg", "-nostdin", "-y", "-hide_banner", "-loglevel", "error",
         "-i", str(input_path),
-        "-map", "0:a:0",  # solo la primera pista de audio: descarta vídeo, subtítulos y datos
+        "-map", "0:a:0",
         "-ac", "1", "-ar", str(TARGET_SAMPLE_RATE),
         "-c:a", "libmp3lame", "-b:a", TARGET_BITRATE,
         *segment_args,

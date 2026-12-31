@@ -1,4 +1,5 @@
 import re
+import tempfile
 import textwrap
 from pathlib import Path
 
@@ -85,9 +86,9 @@ STYLE_INFO = f"bold {UI_TOKENS['text']}"
 STYLE_MUTED = UI_TOKENS["muted"]
 STYLE_DISABLED = f"dim {UI_TOKENS['muted']}"
 
-# Color distintivo de cada proveedor: su nombre y el de sus modelos se muestran siempre así.
 PROVIDER_STYLES = {
-    "gemini": "bold #4796e3",  # azul de la marca Gemini
+    "tinyasr": "bold #2aabee",
+    "gemini": "bold #4796e3",
 }
 
 STATE_LABELS = {
@@ -193,7 +194,6 @@ def make_progress(description: str) -> Progress:
 
 
 def _wrap_paragraphs(text: str, width: int = 80) -> str:
-    # textwrap.fill sobre todo el texto fundiría los saltos de línea del modelo en un solo párrafo.
     return "\n".join(textwrap.fill(line, width=width) for line in text.splitlines())
 
 
@@ -202,7 +202,8 @@ _ERROR_REPORT = re.compile(r"^ERROR DE (CONVERSI[OÓ]N|TRANSCRIPCI[OÓ]N):", re.
 
 def _is_error_report(path: Path) -> bool:
     try:
-        return bool(_ERROR_REPORT.search(path.read_text(encoding="utf-8")))
+        header = path.read_text(encoding="utf-8").partition("\nTRANSCRIPCIÓN:\n")[0]
+        return bool(_ERROR_REPORT.search(header))
     except (OSError, UnicodeDecodeError):
         return False
 
@@ -215,13 +216,14 @@ def _output_path(msg_dir: Path, file_name: str) -> Path:
     return path
 
 
-def write_transcription_file(result: TranscriptionResult, output_dir: Path) -> None:
+def write_transcription_file(result: TranscriptionResult, output_dir: Path) -> Path:
     msg_dir = output_dir / "msg"
     msg_dir.mkdir(parents=True, exist_ok=True)
     output_file = _output_path(msg_dir, result.file_name)
 
+    temp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=msg_dir, delete=False)
     try:
-        with open(output_file, "w", encoding="utf-8") as f:
+        with temp as f:
             header = f" {result.file_name} "
             f.write(f"{'=' * 30} {header}{'=' * 30}\n")
             f.write(f"Fecha: {result.date}\n")
@@ -239,6 +241,8 @@ def write_transcription_file(result: TranscriptionResult, output_dir: Path) -> N
                 f.write(_wrap_paragraphs(result.transcription_text) + "\n")
                 f.write("-" * 85 + "\n")
             f.write("\n\n")
-        print_state("success", f"Resultado guardado: {output_file}")
-    except Exception as e:
-        print_state("error", f"Error al escribir en {output_file}: {e}")
+        Path(temp.name).replace(output_file)
+    finally:
+        Path(temp.name).unlink(missing_ok=True)
+    print_state("success", f"Resultado guardado: {output_file}")
+    return output_file

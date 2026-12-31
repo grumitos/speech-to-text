@@ -1,9 +1,7 @@
-# Secretos
 .env
 .env.*
 !.env.example
 
-# Python
 __pycache__/
 *.py[cod]
 venv/
@@ -14,12 +12,12 @@ venv/
 .coverage
 htmlcov/
 
-# Datos locales y salidas generadas
 entrada/
 salida/
 
-# Sistema y editores
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
+
+.tinyasr/

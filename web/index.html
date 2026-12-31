@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- mrfakename/tinyasr · GPL-3.0 · Adaptación local en español, 2026-12-30. Ver NOTICE.md -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="application-name" content="Transcripción de audio">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcripción de audio</title>
+<link rel="license" href="LICENSE">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 1 0 14 0v-2M12 19v3"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h4l2 3h7a2 2 0 0 1 2 2v1M3 18l2.5-7h17l-2.6 7.5a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="again" viewBox="0 0 24 24"><path d="M3.5 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+<main aria-label="Transcripción de audio">
+  <section class="panel audio" aria-label="Audio">
+    <div class="inputs">
+      <div class="sources">
+        <button class="btn primary" id="recBtn" disabled><svg aria-hidden="true"><use href="#mic"/></svg><span id="recLabel">Grabar</span></button>
+        <label class="btn" id="uploadBtn"><input type="file" id="file" accept="audio/*,video/*,.ogg,.opus,.m4a,.flac" multiple disabled><svg aria-hidden="true"><use href="#folder"/></svg>Abrir archivos</label>
+      </div>
+      <label class="field">
+        <span>Idioma</span>
+        <span class="picker"><select id="lang" disabled></select><svg aria-hidden="true"><use href="#chevron"/></svg></span>
+      </label>
+    </div>
+    <div class="row" id="batch" hidden>
+      <label class="field">
+        <span id="batchLabel">Lote</span>
+        <span class="picker"><select id="tracks" aria-label="Archivos del lote"></select><svg aria-hidden="true"><use href="#chevron"/></svg></span>
+      </label>
+      <button class="btn" id="batchSave" disabled><svg aria-hidden="true"><use href="#download"/></svg>Guardar lote (.txt)</button>
+    </div>
+    <div class="row player" id="player" hidden>
+      <audio id="audio" controls preload="metadata"></audio>
+      <button class="btn" id="goBtn" disabled><svg aria-hidden="true"><use href="#again"/></svg>Volver a transcribir</button>
+    </div>
+    <progress id="progress" max="1" aria-label="Progreso de la transcripción" hidden></progress>
+    <div class="info">
+      <span class="privacy"><svg aria-hidden="true"><use href="#lock"/></svg>El audio se procesa en tu equipo</span>
+      <span class="clipname" id="clipName" hidden></span>
+      <div class="status busy" id="status" role="status"><span class="dot"></span><span id="statusText">Iniciando…</span></div>
+    </div>
+  </section>
+
+  <section class="panel out" aria-label="Resultados">
+    <div class="toolbar">
+      <div class="seg" id="views" role="group" aria-label="Vista del resultado">
+        <button data-view="text" aria-controls="transcript" aria-pressed="true" class="on">Transcripción</button>
+        <button data-view="words" aria-controls="wordlist" aria-pressed="false" disabled>Tiempos por palabra</button>
+      </div>
+      <div class="tools">
+        <button id="copyBtn" disabled><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite" id="copyLabel">Copiar</span></button>
+        <button id="txtBtn" aria-label="Texto (.txt)" title="Descargar texto (.txt)" disabled><svg aria-hidden="true"><use href="#download"/></svg>TXT</button>
+        <button id="srtBtn" aria-label="Subtítulos (.srt)" title="Descargar subtítulos (.srt)" disabled><svg aria-hidden="true"><use href="#download"/></svg>SRT</button>
+      </div>
+    </div>
+    <button class="drop" id="drop" disabled aria-label="Seleccionar archivos de audio">
+      <svg aria-hidden="true" viewBox="0 0 196 58">
+        <path d="M2 28v2m6-3v4m6-6v8m6-5v2m6-6v10m6-12v14m6-9v4m6-11v18m6-12v6m6-13v20m6-24v28m6-21v14m6-12v10m6-30v50m6-44v38m6-28v18m6-30v42m6-48v54m6-39v24m6-19v14m6-25v36m6-30v24m6-17v10m6-13v16m6-19v22m6-15v8m6-11v14m6-10v6m6-5v4m6-7v10m6-8v6m6-5v4m6-3v2"/>
+      </svg>
+      <span>Arrastra aquí uno o varios audios</span>
+    </button>
+    <div id="transcript" class="transcript" dir="auto" hidden></div>
+    <div id="wordlist" class="wordlist" hidden></div>
+    <div class="stats" id="stats"></div>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="models.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
